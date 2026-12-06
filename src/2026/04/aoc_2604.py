@@ -14,32 +14,20 @@ def colors_of_barcode(barcode: str) -> set:
     return set(barcode).difference({'?'})
 
 
-def update_barcode_assuming_instruction_length(barcode: str, k: int) -> str:
-    """Return '' if not possible to do"""
+def is_barcode_compatible_with_instruction_length(
+    barcode: str, k: int
+) -> bool:
     n = len(barcode)
-    colors = colors_of_barcode(barcode)
-    positions: dict[str, list[int]] = {color: [] for color in colors}
-    for pos, color in enumerate(barcode):
-        if color != '?':
-            positions[color].append(pos)
-    positions_by_instruction_len = {}
-    for color in colors:
-        positions_by_instruction_len[color] = [
-            pos % k for pos in positions[color]
-        ]
-    position_to_letter_mapping = {}
-    for pos in range(k):
-        position_to_letter_mapping[pos] = [
-            k for k, v in positions_by_instruction_len.items() if pos in v
-        ]
-        if not position_to_letter_mapping[pos]:
-            position_to_letter_mapping[pos] = ['?']
-    if max(len(v) for v in position_to_letter_mapping.values()) >= 2:
-        return ''
-    result = ['?'] * n
-    for pos in range(n):
-        result[pos] = position_to_letter_mapping[pos % k][0]
-    return ''.join(result)
+    color_at_position_in_instruction = {}
+    for i in range(k):
+        for j in range(1 + (n - i - 1) // k):
+            new_character = barcode[i + j * k]
+            if new_character != '?':
+                if i not in color_at_position_in_instruction:
+                    color_at_position_in_instruction[i] = new_character
+                elif color_at_position_in_instruction[i] != new_character:
+                    return False
+    return True
 
 
 def minimal_instruction_count(barcode: str) -> int:
@@ -47,7 +35,7 @@ def minimal_instruction_count(barcode: str) -> int:
     if len(colors) <= 1:
         return 1
     for k in range(len(colors), len(barcode)):
-        if update_barcode_assuming_instruction_length(barcode, k):
+        if is_barcode_compatible_with_instruction_length(barcode, k):
             return k
     return len(barcode)
 
