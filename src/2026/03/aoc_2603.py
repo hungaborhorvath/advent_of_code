@@ -2,11 +2,12 @@
 
 import itertools
 import sys
+from typing import cast
 
 
 def parse_input(
     input_data: str,
-) -> tuple[tuple[int, int], list[tuple[int, int]]]:
+) -> tuple[tuple[int, int], set[tuple[int, int]]]:
     lines = input_data.strip().split('\n')
     dimensions = (len(lines), len(lines[0]))
     trees = [
@@ -15,12 +16,12 @@ def parse_input(
         for k, character in enumerate(line)
         if character == '#'
     ]
-    return (dimensions, trees)
+    return (dimensions, set(trees))
 
 
 def is_square(
     dimensions: tuple[int, int],
-    trees: list[tuple[int, int]],
+    trees: set[tuple[int, int]],
     corner: tuple[int, int],
     size: int,
 ) -> bool:
@@ -39,7 +40,7 @@ def is_square(
 
 
 def all_squares(
-    dimensions: tuple[int, int], trees: list[tuple[int, int]]
+    dimensions: tuple[int, int], trees: set[tuple[int, int]]
 ) -> list[tuple[tuple[int, int], int]]:
     upper = [
         (upper_left, upper_right)
@@ -49,6 +50,10 @@ def all_squares(
     squares = []
     for upper_left, upper_right in upper:
         size = upper_right[1] - upper_left[1]
+        # making sure left is really left
+        if size < 0:
+            upper_left, upper_right = upper_right, upper_left
+            size = -size
         if is_square(dimensions, trees, upper_left, size):
             squares.append((upper_left, size))
     return squares
@@ -56,7 +61,7 @@ def all_squares(
 
 def is_rotated_square(
     dimensions: tuple[int, int],
-    trees: list[tuple[int, int]],
+    trees: set[tuple[int, int]],
     upper_left: tuple[int, int],
     upper_right: tuple[int, int],
     assumes_valid_input: bool = True,
@@ -65,6 +70,10 @@ def is_rotated_square(
         upper_right[0] - upper_left[0],
         upper_right[1] - upper_left[1],
     )
+    # making sure upper_left is really upper left
+    if diff_vector[0] < 0 or diff_vector[1] < 0:
+        diff_vector = cast('tuple[int, int]', tuple(-a for a in diff_vector))
+    # 90 degrees clockwise rotation
     rotation_vector = (diff_vector[1], -diff_vector[0])
     bottom_left = (
         upper_left[0] + rotation_vector[0],
@@ -85,13 +94,15 @@ def is_rotated_square(
 
 
 def all_rotated_squares(
-    dimensions: tuple[int, int], trees: list[tuple[int, int]]
+    dimensions: tuple[int, int], trees: set[tuple[int, int]]
 ) -> list[tuple[tuple[int, int], tuple[int, int]]]:
     squares = []
+    # double counting all squares due to clockwise rotation check:
+    # once for upper_left, upper_right and once for bottom_right, bottom_left
     for upper_left, upper_right in itertools.combinations(trees, 2):
-        if upper_left[1] < upper_right[1] and is_rotated_square(
-            dimensions, trees, upper_left, upper_right
-        ):
+        if upper_left[1] > upper_right[1]:
+            upper_left, upper_right = upper_right, upper_left
+        if is_rotated_square(dimensions, trees, upper_left, upper_right):
             squares.append((upper_left, upper_right))
     return squares
 
@@ -102,7 +113,7 @@ def main(file_name: str) -> tuple[int, int]:
     dimensions, trees = parse_input(input_data)
     squares = all_squares(dimensions, trees)
     rotated_squares = all_rotated_squares(dimensions, trees)
-    answer = (len(squares), len(rotated_squares))
+    answer = (len(squares), len(rotated_squares) // 2)
     return answer
 
 
