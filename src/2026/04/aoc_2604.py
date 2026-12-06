@@ -42,7 +42,7 @@ def update_barcode_assuming_instruction_length(barcode: str, k: int) -> str:
     return ''.join(result)
 
 
-def minimal_instriction_count(barcode: str) -> int:
+def minimal_instruction_count(barcode: str) -> int:
     colors = colors_of_barcode(barcode)
     if len(colors) <= 1:
         return 1
@@ -57,8 +57,8 @@ def main(file_name: str) -> tuple[int, int]:
         input_data = input_file.read()
     barcodes = parse_input(input_data)
     answer = (
-        sum(minimal_instriction_count(barcode) for barcode in barcodes),
-        minimal_instriction_count(''.join(barcodes)),
+        sum(minimal_instruction_count(barcode) for barcode in barcodes),
+        minimal_instruction_count(''.join(barcodes)),
     )
     return answer
 
